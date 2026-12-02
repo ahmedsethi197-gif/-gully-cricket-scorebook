@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gully Cricket — Personal Scorebook</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d30;--panel2:#18263d;--line:#263751;--text:#edf4ff;--muted:#9fb0c8;--green:#35d08a;--green2:#153e35;--red:#ff7373;--gold:#f6c85f}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1220,#101c2d);color:var(--text);font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:26px 18px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+h1{font-size:clamp(26px,4vw,38px);margin:0;letter-spacing:-1px}.sub{color:var(--muted);margin:4px 0 0}.tag{border:1px solid #2b654f;background:#12372e;color:#8af0bd;border-radius:30px;padding:7px 12px;font-size:12px;font-weight:700}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.tab,button{border:0;border-radius:10px;padding:11px 15px;font-weight:700;cursor:pointer}.tab{background:var(--panel2);color:var(--muted)}.tab.active{background:var(--green);color:#062416}
+.panel{background:rgba(18,29,48,.94);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 14px 35px #0002}
+h2{font-size:20px;margin:0 0 14px}h3{font-size:16px;margin:0 0 10px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:12px;color:var(--muted);font-weight:700}
+input,select{width:100%;background:#0c1728;color:var(--text);border:1px solid #30445f;border-radius:9px;padding:11px 12px;font:inherit;min-width:0}input:focus,select:focus{outline:2px solid #35d08a66;border-color:var(--green)}
+button.primary{background:var(--green);color:#062416}button.secondary{background:#263751;color:var(--text)}button.danger{background:#49252d;color:#ffc0c0}button.small{padding:7px 10px;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.hidden{display:none!important}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}td strong{color:#fff}
+.statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}.stat b{display:block;font-size:24px}.stat span{color:var(--muted);font-size:12px}
+.empty{color:var(--muted);text-align:center;padding:24px 10px}.notice{font-size:13px;color:var(--muted);margin-top:12px}.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#273b54;color:#c8d8ed;font-size:12px}
+.matchcard{border:1px solid var(--line);background:#0e192a;border-radius:12px;padding:14px;margin:10px 0}
+.matchhead{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.matchmeta{color:var(--muted);font-size:12px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.statgrid{grid-template-columns:repeat(2,1fr)}.wrap{padding:18px 12px 40px}}
+@media(max-width:420px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><h1>🏏 Gully Cricket Scorebook</h1><p class="sub">Your team's personal batting records — simple, private and offline.</p></div>
+    <span class="tag">● OFFLINE MODE</span>
+  </header>
+  <div class="tabs">
+    <button class="tab active" data-tab="players">Players</button>
+    <button class="tab" data-tab="entry">Add Match Scores</button>
+    <button class="tab" data-tab="stats">Career Stats</button>
+    <button class="tab" data-tab="history">Match History</button>
+  </div>
+
+  <section id="players" class="view">
+    <div class="panel">
+      <h2>Add your players</h2>
+      <div class="grid">
+        <div class="field" style="grid-column:span 2"><label>PLAYER NAME</label><input id="playerName" placeholder="e.g. Ali"></div>
+      </div>
+      <div class="actions"><button class="primary" id="addPlayer">+ Add Player</button></div>
+      <p class="notice">Add your team members once. You can add more players whenever you need.</p>
+    </div>
+    <div class="panel">
+      <h2>Team players <span class="pill" id="playerCount">0 players</span></h2>
+      <div id="playerList" class="empty">No players added yet. Add your first player above.</div>
+    </div>
+  </section>
+
+  <section id="entry" class="view hidden">
+    <div class="panel">
+      <h2>Enter match details</h2>
+      <div class="grid">
+        <div class="field"><label>MATCH DATE</label><input type="date" id="matchDate"></div>
+        <div class="field"><label>MATCH NAME (OPTIONAL)</label><input id="matchName" placeholder="e.g. Sunday Gully Match"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Player batting score</h2>
+      <div class="grid">
+        <div class="field"><label>PLAYER</label><select id="scorePlayer"><option value="">Select player</option></select></div>
+        <div class="field"><label>RUNS</label><input type="number" min="0" step="1" id="runs" placeholder="0"></div>
+        <div class="field"><label>BALLS FACED</label><input type="number" min="0" step="1" id="balls" placeholder="0"></div>
+        <div class="field"><label>FOURS (4s)</label><input type="number" min="0" step="1" id="fours" value="0"></div>
+        <div class="field"><label>SIXES (6s)</label><input type="number" min="0" step="1" id="sixes" value="0"></div>
+      </div>
+      <div class="actions"><button class="primary" id="saveScore">Save Player Score</button><button class="secondary" id="clearScore">Clear</button></div>
+      <p class="notice">Enter each player's final score after the match. Strike rate is calculated automatically: (runs ÷ balls) × 100.</p>
+      <div id="matchEntries"></div>
+      <div class="actions"><button class="primary" id="finishMatch">Save Match to History</button></div>
+    </div>
+  </section>
+
+  <section id="stats" class="view hidden">
+    <div class="panel">
+      <h2>Career batting statistics</h2>
+      <div class="statgrid" id="leaderStats"></div>
+      <div class="table-wrap" id="careerTable"></div>
+    </div>
+    <div class="panel">
+      <h2>Admin: Manual 50s &amp; 100s</h2>
+      <p class="notice">Use this to add your older career records that are not included in match history. Only someone with your admin PIN can edit these numbers.</p>
+      <div id="adminStatus" class="notice">Admin is locked.</div>
+      <div class="actions">
+        <button class="primary" id="adminUnlock">Set Admin PIN / Unlock</button>
+        <button class="secondary hidden" id="adminLock">Lock Admin</button>
+      </div>
+      <div id="manualRecords" class="hidden">
+        <div class="grid" style="margin-top:14px">
+          <div class="field"><label>PLAYER</label><select id="manualPlayer"><option value="">Select player</option></select></div>
+          <div class="field"><label>TOTAL MANUAL 50s</label><input type="number" min="0" step="1" id="manualFifties" value="0"></div>
+          <div class="field"><label>TOTAL MANUAL 100s</label><input type="number" min="0" step="1" id="manualCenturies" value="0"></div>
+        </div>
+        <div class="actions">
+          <button class="primary" id="saveManualRecords">Save Manual Records</button>
+          <button class="danger" id="resetManualRecords">Reset Selected Player's 50s &amp; 100s</button>
+        </div>
+        <p class="notice">Enter the player's lifetime 50s and 100s here. These are manual-only records; match scores and total runs will never change these counts. You can correct the numbers anytime or reset both to zero.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="history" class="view hidden">
+    <div class="panel">
+      <h2>Previous matches</h2>
+      <div id="historyList" class="empty">No matches saved yet.</div>
+    </div>
+    <div class="panel">
+      <h3>Backup your scorebook</h3>
+      <p class="notice">Export a backup file to keep a copy of your records. Import it later on this browser if needed.</p>
+      <div class="actions"><button class="secondary" id="exportData">Export Backup</button><label class="tab" style="cursor:pointer">Import Backup<input type="file" id="importData" accept=".json,application/json" style="display:none"></label></div>
+      <p class="notice">Your data stays in this browser on this device. Clearing browser data may erase it, so keep backups.</p>
+    </div>
+  </section>
+</div>
+<script>
+const KEY='gullyCricketScorebook_v1';
+const ADMIN_KEY='gullyCricketAdminPin_v1';
+let db=load();
+let draft=[];
+let adminUnlocked=false;
+const $=id=>document.getElementById(id);
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{players:[],matches:[]}}catch(e){return{players:[],matches:[]}}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function sr(r,b){return b>0?(r/b*100).toFixed(2):'0.00'}
+function tab(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==name));document.querySelectorAll('.tab[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));if(name==='stats')renderStats();if(name==='history')renderHistory();if(name==='entry')renderDraft()}
+document.querySelectorAll('.tab[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
+$('addPlayer').onclick=()=>{let n=$('playerName').value.trim();if(!n)return alert('Please enter a player name.');if(db.players.some(p=>p.name.toLowerCase()===n.toLowerCase()))return alert('This player is already in your list.');db.players.push({id:crypto.randomUUID(),name:n});$('playerName').value='';persist()};
+function renderPlayers(){
+ $('playerCount').textContent=db.players.length+' players';
+ $('playerList').innerHTML=db.players.length?'<div class="table-wrap"><table><thead><tr><th>Player</th><th>Action</th></tr></thead><tbody>'+db.players.map(p=>`<tr><td><strong>${esc(p.name)}</strong></td><td><button class="danger small" onclick="deletePlayer('${p.id}')">Remove</button></td></tr>`).join('')+'</tbody></table></div>':'<div class="empty">No players added yet. Add your first player above.</div>';
+ $('scorePlayer').innerHTML='<option value="">Select player</option>'+db.players.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+}
+window.deletePlayer=id=>{if(db.matches.some(m=>m.entries.some(e=>e.playerId===id)))return alert('This player has match records. Keep the player to preserve career statistics.');if(confirm('Remove this player?')){db.players=db.players.filter(p=>p.id!==id);persist()}};
+function clearForm(){['scorePlayer','runs','balls'].forEach(id=>$(id).value='');$('fours').value='0';$('sixes').value='0'}
+$('clearScore').onclick=clearForm;
+$('saveScore').onclick=()=>{
+ const pid=$('scorePlayer').value,r=Number($('runs').value),b=Number($('balls').value),f=Number($('fours').value||0),s=Number($('sixes').value||0);
+ if(!pid)return alert('Select a player first.');
+ if($('runs').value===''||$('balls').value==='')return alert('Enter runs and balls faced.');
+ if([r,b,f,s].some(x=>!Number.isInteger(x)||x<0))return alert('Use whole numbers of zero or more.');
+ if(draft.some(e=>e.playerId===pid))return alert('This player already has a score in this match.');
+ draft.push({playerId:pid,runs:r,balls:b,fours:f,sixes:s});clearForm();renderDraft();
+};
+function renderDraft(){
+ $('matchEntries').innerHTML=draft.length?'<h3 style="margin-top:20px">Scores entered for this match</h3><div class="table-wrap"><table><thead><tr><th>Player</th><th>Runs</th><th>Balls</th><th>4s</th><th>6s</th><th>Strike rate</th><th></th></tr></thead><tbody>'+draft.map((e,i)=>{let p=db.players.find(x=>x.id===e.playerId);return `<tr><td>${esc(p?.name||'Unknown')}</td><td>${e.runs}</td><td>${e.balls}</td><td>${e.fours}</td><td>${e.sixes}</td><td>${sr(e.runs,e.balls)}</td><td><button class="danger small" onclick="removeDraft(${i})">Remove</button></td></tr>`}).join('')+'</tbody></table></div>':'<p class="empty">No player scores entered for this match yet.</p>';
+}
+window.removeDraft=i=>{draft.splice(i,1);renderDraft()};
+$('finishMatch').onclick=()=>{
+ if(!draft.length)return alert('Add at least one player score first.');
+ let date=$('matchDate').value||new Date().toISOString().slice(0,10),name=$('matchName').value.trim()||'Gully Match';
+ db.matches.unshift({id:crypto.randomUUID(),date,name,entries:draft.map(e=>({...e}))});draft=[];$('matchName').value='';$('matchDate').value=new Date().toISOString().slice(0,10);persist();alert('Match saved to your history!');tab('history');
+};
+function totals(){
+ return db.players.map(p=>{
+  let es=db.matches.flatMap(m=>m.entries.filter(e=>e.playerId===p.id));
+  let runs=es.reduce((a,e)=>a+e.runs,0),balls=es.reduce((a,e)=>a+e.balls,0);
+  let fours=es.reduce((a,e)=>a+e.fours,0),sixes=es.reduce((a,e)=>a+e.sixes,0),scores=es.map(e=>e.runs);
+  return {...p,matches:es.length,runs,balls,fours,sixes,sr:sr(runs,balls),
+   highest:scores.length?Math.max(...scores):0,
+   // 50s and 100s are entered manually only; match runs never auto-count them.
+   fifties:Number(p.manualFifties)||0,
+   centuries:Number(p.manualCenturies)||0};
+ });
+}
+function renderStats(){
+ let t=totals(),top=[...t].sort((a,b)=>b.runs-a.runs)[0],best=[...t].sort((a,b)=>b.highest-a.highest)[0],hundreds=t.reduce((a,p)=>a+p.centuries,0),fifties=t.reduce((a,p)=>a+p.fifties,0);
+ $('leaderStats').innerHTML=`<div class="stat"><span>Top run scorer</span><b>${top?esc(top.name):'—'}</b><span>${top?top.runs+' runs':'No scores yet'}</span></div><div class="stat"><span>Highest individual score</span><b>${best&&best.matches?best.highest:'—'}</b><span>${best&&best.matches?esc(best.name):'No scores yet'}</span></div><div class="stat"><span>Total 50s</span><b>${fifties}</b><span>Across all players</span></div><div class="stat"><span>Total 100s</span><b>${hundreds}</b><span>Across all players</span></div>`;
+ $('careerTable').innerHTML=t.length?'<table><thead><tr><th>Player</th><th>Matches</th><th>Runs</th><th>Balls</th><th>4s</th><th>6s</th><th>Strike rate</th><th>Highest</th><th>50s</th><th>100s</th></tr></thead><tbody>'+t.map(p=>`<tr><td><strong>${esc(p.name)}</strong></td><td>${p.matches}</td><td>${p.runs}</td><td>${p.balls}</td><td>${p.fours}</td><td>${p.sixes}</td><td>${p.sr}</td><td>${p.highest}</td><td>${p.fifties}</td><td>${p.centuries}</td></tr>`).join('')+'</tbody></table>':'<div class="empty">Add players to start your scorebook.</div>';
+}
+function renderManualRecords(){
+  const sel=$('manualPlayer');
+  const current=sel.value;
+  sel.innerHTML='<option value="">Select player</option>'+db.players.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  if(db.players.some(p=>p.id===current))sel.value=current;
+  $('manualRecords').classList.toggle('hidden',!adminUnlocked);
+  $('adminLock').classList.toggle('hidden',!adminUnlocked);
+  $('adminStatus').textContent=adminUnlocked?'Admin unlocked. You can update manual career records.':'Admin is locked.';
+  $('adminUnlock').textContent=adminUnlocked?'Admin Unlocked':'Set Admin PIN / Unlock';
+}
+$('adminUnlock').onclick=()=>{
+  let saved=localStorage.getItem(ADMIN_KEY);
+  if(!saved){
+    let pin=prompt('Create your admin PIN (at least 4 characters). Keep it private: it protects editing on this browser.');
+    if(pin===null)return;
+    if(pin.trim().length<4)return alert('Please use a PIN with at least 4 characters.');
+    let confirmPin=prompt('Enter the same admin PIN again.');
+    if(confirmPin!==pin)return alert('PINs do not match. Please try again.');
+    localStorage.setItem(ADMIN_KEY,pin);
+    adminUnlocked=true;
+    renderManualRecords();
+    alert('Admin PIN created. Keep it safe.');
+  }else{
+    let pin=prompt('Enter your admin PIN.');
+    if(pin===null)return;
+    if(pin!==saved)return alert('Incorrect admin PIN.');
+    adminUnlocked=true;
+    renderManualRecords();
+  }
+};
+$('adminLock').onclick=()=>{adminUnlocked=false;$('manualFifties').value='0';$('manualCenturies').value='0';renderManualRecords()};
+$('manualPlayer').onchange=()=>{
+  let p=db.players.find(x=>x.id===$('manualPlayer').value);
+  $('manualFifties').value=p?Number(p.manualFifties)||0:0;
+  $('manualCenturies').value=p?Number(p.manualCenturies)||0:0;
+};
+$('saveManualRecords').onclick=()=>{
+  if(!adminUnlocked)return alert('Unlock Admin first.');
+  let p=db.players.find(x=>x.id===$('manualPlayer').value);
+  let f=Number($('manualFifties').value),c=Number($('manualCenturies').value);
+  if(!p)return alert('Select a player first.');
+  if(!Number.isInteger(f)||f<0||!Number.isInteger(c)||c<0)return alert('Enter whole numbers of zero or more.');
+  p.manualFifties=f;p.manualCenturies=c;
+  persist();
+  renderManualRecords();
+  $('manualPlayer').value=p.id;
+  $('manualFifties').value=f;
+  $('manualCenturies').value=c;
+  alert('Manual career records saved.');
+};
+$('resetManualRecords').onclick=()=>{
+  if(!adminUnlocked)return alert('Unlock Admin first.');
+  let p=db.players.find(x=>x.id===$('manualPlayer').value);
+  if(!p)return alert('Select a player first.');
+  if(!confirm(`Reset ${p.name}'s manual 50s and 100s to zero? This cannot be undone unless you enter the old numbers again.`))return;
+  p.manualFifties=0;
+  p.manualCenturies=0;
+  persist();
+  $('manualPlayer').value=p.id;
+  $('manualFifties').value='0';
+  $('manualCenturies').value='0';
+  alert('Manual 50s and 100s reset to zero.');
+};
+
+function renderHistory(){
+ $('historyList').innerHTML=db.matches.length?db.matches.map(m=>`<div class="matchcard"><div class="matchhead"><div><strong>${esc(m.name)}</strong><div class="matchmeta">${esc(m.date)} · ${m.entries.length} player score(s)</div></div><button class="danger small" onclick="deleteMatch('${m.id}')">Delete match</button></div><div class="table-wrap"><table><thead><tr><th>Player</th><th>Runs</th><th>Balls</th><th>4s</th><th>6s</th><th>Strike rate</th></tr></thead><tbody>${m.entries.map(e=>{let p=db.players.find(x=>x.id===e.playerId);return `<tr><td>${esc(p?.name||'Removed player')}</td><td>${e.runs}</td><td>${e.balls}</td><td>${e.fours}</td><td>${e.sixes}</td><td>${sr(e.runs,e.balls)}</td></tr>`}).join('')}</tbody></table></div></div>`).join(''):'<div class="empty">No matches saved yet.</div>';
+}
+window.deleteMatch=id=>{if(confirm('Delete this match and its scores?')){db.matches=db.matches.filter(m=>m.id!==id);persist()}};
+$('exportData').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='gully-cricket-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importData').onchange=async ev=>{let f=ev.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.players)||!Array.isArray(d.matches))throw Error();if(confirm('Import backup? This replaces the current scorebook data.')){db=d;persist();alert('Backup imported.')}}catch(e){alert('This backup file is not valid.')}ev.target.value=''};
+$('matchDate').value=new Date().toISOString().slice(0,10);
+function renderAll(){renderPlayers();renderStats();renderHistory();renderDraft();renderManualRecords()}
+renderAll();
+</script>
+</body>
+</html>
